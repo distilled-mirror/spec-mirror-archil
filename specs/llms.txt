@@ -10,6 +10,9 @@
 - [Persistent sandboxes](https://docs.archil.com/compute/sandboxes/introduction.md): Run untrusted, AI-generated code in isolated Firecracker microVMs with persistent disks.
 - [Sandbox images](https://docs.archil.com/compute/sandboxes/images.md): Start sandboxes from public or private OCI images and reuse prepared images.
 - [Sandbox firewall](https://docs.archil.com/compute/sandboxes/firewall.md): Network egress filters for sandboxes.
+- [Desktops](https://docs.archil.com/compute/sandboxes/desktops.md): Run a full Linux desktop in a sandbox, open it in your browser, and let computer-use agents drive it.
+- [SSH and port forwarding](https://docs.archil.com/compute/sandboxes/ssh-and-ports.md): SSH into sandboxes, copy files with scp and rsync, connect your editor, and reach private ports from localhost.
+- [CI runners](https://docs.archil.com/compute/ci-runners.md): Run GitHub Actions jobs on Archil sandboxes: connect a GitHub organization, change runs-on, and every job gets a fresh microVM in your workspace.
 - [Search files](https://docs.archil.com/compute/search-files.md)
 - [SQLite](https://docs.archil.com/compute/sqlite.md)
 - [Data Sources](https://docs.archil.com/concepts/data-sources.md): Configure bidirectional synchronization for Archil disks to existing data sets
@@ -37,6 +40,7 @@
 - [eve](https://docs.archil.com/integrations/eve.md): Context your agent can understand
 - [just-bash](https://docs.archil.com/integrations/just-bash.md)
 - [`archil` CLI](https://docs.archil.com/reference/archil-cli.md): Reference for the Linux system CLI that mounts Archil disks as local folders.
+- [`archil` npm CLI](https://docs.archil.com/reference/archil-npm-cli.md): Reference for the Node CLI that signs in, manages sandboxes and disks, opens desktops, and connects over SSH.
 - [`disk` CLI](https://docs.archil.com/reference/disk-cli.md): Reference for the Node CLI that creates disks, runs `disk exec`, and manages API keys.
 - [Terraform provider](https://docs.archil.com/reference/terraform.md): Manage Archil disks, users, and API tokens with Infrastructure as Code
 - [Kubernetes CSI driver](https://docs.archil.com/reference/csi-driver.md): Documentation on mounting using the [Kubernetes Container Storage Interface](https://kubernetes-csi.github.io/docs/) (CSI) driver for Archil disks.
@@ -47,6 +51,7 @@
 - [Benchmarks](https://docs.archil.com/reference/benchmarks/overview.md): Every benchmark Archil publishes, what it compares, and where to find the script or commands to rerun it.
 - [Latency](https://docs.archil.com/reference/benchmarks/latency.md): One script that measures disk create, delete, mount, checkpoint, branch, 4 KiB cache-miss reads, and durable 4 KiB writes on your own account.
 - [Sandbox storage](https://docs.archil.com/reference/benchmarks/sandbox-storage.md): One Node script and a recipe per sandbox provider to rerun the storage numbers on the Archil compare pages yourself.
+- [CI runners vs GitHub-hosted runners](https://docs.archil.com/reference/benchmarks/ci-runners.md): Six open-source builds on Archil CI runners and on GitHub-hosted ubuntu-latest, 6 runs each: job duration, pickup time, and cost per job.
 - [Vercel Drive fsync durability](https://docs.archil.com/reference/benchmarks/vercel-drive-durability.md): Whether a Vercel Drive write can be read through a snapshot, a fork, or a new sandbox once fsync has returned, with the script to rerun it.
 - [File systems on one host](https://docs.archil.com/reference/benchmarks/file-systems.md): How we compared Archil with Amazon EFS, JuiceFS, Amazon S3 Files, and Mountpoint for Amazon S3 from one EC2 host, and the commands to rerun each test.
 - [Bring Your Own Cloud (BYOC)](https://docs.archil.com/reference/byoc.md): Run the full Archil platform, fully managed by Archil, in your own cloud account or on bare metal.
