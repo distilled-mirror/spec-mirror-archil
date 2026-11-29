@@ -12,7 +12,7 @@
 - [Sandbox firewall](https://docs.archil.com/compute/sandboxes/firewall.md): Network egress filters for sandboxes.
 - [Desktops](https://docs.archil.com/compute/sandboxes/desktops.md): Run a full Linux desktop in a sandbox, open it in your browser, and let computer-use agents drive it.
 - [SSH and port forwarding](https://docs.archil.com/compute/sandboxes/ssh-and-ports.md): SSH into sandboxes, copy files with scp and rsync, connect your editor, and reach private ports from localhost.
-- [CI runners](https://docs.archil.com/compute/ci-runners.md): Run GitHub Actions jobs on Archil sandboxes: connect a GitHub organization, change runs-on, and every job gets a fresh microVM in your workspace.
+- [CI runners](https://docs.archil.com/compute/ci-runners.md): Run GitHub Actions jobs on Archil: connect a GitHub organization, change runs-on, and every job gets a fresh Linux microVM, Windows instance, or macOS virtual machine.
 - [Search files](https://docs.archil.com/compute/search-files.md)
 - [SQLite](https://docs.archil.com/compute/sqlite.md)
 - [Data Sources](https://docs.archil.com/concepts/data-sources.md): Configure bidirectional synchronization for Archil disks to existing data sets
