@@ -6,6 +6,9 @@
 - [Mount on macOS](https://docs.archil.com/mounting/macos.md)
 - [Mount in a container](https://docs.archil.com/mounting/containers.md)
 - [Docker and Docker Compose](https://docs.archil.com/mounting/docker-compose.md): Give Docker containers persistent, shared storage with an Archil disk, using a bind mount from the host or a mount inside the container.
+- [Files and objects](https://docs.archil.com/disks/files-and-objects.md): Read, write, list, and share files on a disk by key, without mounting it.
+- [Workspaces](https://docs.archil.com/disks/workspaces.md): Combine several disks into one filesystem for your code and your agents.
+- [Access](https://docs.archil.com/disks/access.md): Create disk tokens and S3 credentials, and restrict which IP addresses can mount a disk.
 - [Serverless execution](https://docs.archil.com/compute/serverless-execution.md): Run bash commands directly on an Archil file system.
 - [Persistent sandboxes](https://docs.archil.com/compute/sandboxes/introduction.md): Run untrusted, AI-generated code in isolated Firecracker microVMs with persistent disks.
 - [Sandbox images](https://docs.archil.com/compute/sandboxes/images.md): Start sandboxes from public or private OCI images and reuse prepared images.
@@ -13,13 +16,29 @@
 - [Desktops](https://docs.archil.com/compute/sandboxes/desktops.md): Run a full Linux desktop in a sandbox, open it in your browser, and let computer-use agents drive it.
 - [SSH and port forwarding](https://docs.archil.com/compute/sandboxes/ssh-and-ports.md): SSH into sandboxes, copy files with scp and rsync, connect your editor, and reach private ports from localhost.
 - [CI runners](https://docs.archil.com/compute/ci-runners.md): Run GitHub Actions jobs on Archil: connect a GitHub organization, change runs-on, and every job gets a fresh Linux microVM, Windows instance, or macOS virtual machine.
+- [Git hosting](https://docs.archil.com/git/introduction.md): Create git repos from code. Each repo is an Archil disk in your own account, cloned and pushed over HTTPS with scoped, expiring tokens.
+- [Git hosting SDK reference](https://docs.archil.com/git/sdk.md): archil.git in TypeScript and Python: repos, tokens, the read API, commits, forks, webhooks, shards, and errors.
+- [Commit without git](https://docs.archil.com/git/commits.md): Make a commit from a list of file changes with one API call, without cloning the repo.
+- [Forks](https://docs.archil.com/git/forks.md): Fork a repo of any size in about a second: the fork is a copy-on-write copy of the repo’s disk.
+- [Push webhooks](https://docs.archil.com/git/webhooks.md): Get a signed HTTPS request for every push and commit to your repos, and verify it with the SDK.
+- [Give an agent sandbox a repo](https://docs.archil.com/git/agent-sandboxes.md): Clone a repo into an Archil sandbox with a short-lived token, let an agent work, and push the result, without the token reaching the agent.
 - [Search files](https://docs.archil.com/compute/search-files.md)
-- [SQLite](https://docs.archil.com/compute/sqlite.md)
 - [Data Sources](https://docs.archil.com/concepts/data-sources.md): Configure bidirectional synchronization for Archil disks to existing data sets
 - [Authorization](https://docs.archil.com/concepts/authorization.md): Configure who is authorized to access the Archil APIs or disk
 - [Sharing Disks](https://docs.archil.com/concepts/sharing-disks.md): Archil disks can be shared between multiple servers simultaneously
 - [Branches & Checkpoints](https://docs.archil.com/concepts/branches-and-checkpoints.md): Snapshot the state of an Archil disk and fork independent, writable copies from any snapshot.
 - [Metering](https://docs.archil.com/concepts/metering.md): How Archil measures active data in the high-speed storage layer
+- [SDKs](https://docs.archil.com/sdks/overview.md): Install and configure the Archil SDKs for TypeScript and Python.
+- [TypeScript SDK](https://docs.archil.com/sdks/typescript.md): Use Archil disks and sandboxes from TypeScript and JavaScript.
+- [Python SDK](https://docs.archil.com/sdks/python.md): Use Archil disks and sandboxes from Python scripts, services, and notebooks.
+- [AI SDK](https://docs.archil.com/integrations/ai-sdk.md): Give AI SDK agents an Archil disk or sandbox
+- [AI SDK harness](https://docs.archil.com/integrations/ai-sdk-harness.md): Run Claude Code, Codex, and other coding agents in Archil sandboxes
+- [Mastra](https://docs.archil.com/integrations/mastra.md): Give Mastra agents an Archil disk
+- [LangChain.js](https://docs.archil.com/integrations/langchain.md): Give LangChain.js and LangGraph.js agents an Archil disk
+- [Python agent tools](https://docs.archil.com/integrations/python-agent-tools.md): Give OpenAI Agents SDK and LangChain agents an Archil disk
+- [eve](https://docs.archil.com/integrations/eve.md): Give eve agents an Archil disk and run their sessions on Archil
+- [SQLite](https://docs.archil.com/integrations/sqlite.md): Create and query SQLite databases on an Archil disk
+- [just-bash](https://docs.archil.com/integrations/just-bash.md): Use an Archil disk as the filesystem for just-bash (legacy)
 - [S3 Object Storage](https://docs.archil.com/data-sources/s3-object-storage.md): Configure S3-compatible storage providers as data sources for your Archil disk
 - [Architecture](https://docs.archil.com/details/architecture.md): Overview of Archil disk architecture
 - [Security & Compliance](https://docs.archil.com/details/security.md): How Archil protects your data, and what we commit to contractually
@@ -33,12 +52,6 @@
 - [Pricing & Billing](https://docs.archil.com/administration/billing.md): Official Archil pricing: Free, Developer ($10 monthly minimum), Team ($500 monthly minimum), and Enterprise plans, with usage rates for storage ($0.20/GiB-month active), sandbox compute ($0.055/vCPU-hour, $0.020/GiB-hour), serverless tool calls ($0.05 per 1,000), and data transfer.
 - [Organizations](https://docs.archil.com/administration/organizations.md): Use Organizations to effectively share disks between members of your team
 - [S3 API](https://docs.archil.com/protocols/s3-api.md): Read and write Archil disks over an S3-compatible HTTP API — list, download, upload, copy, and delete objects with any S3 client, no mount required.
-- [SDKs](https://docs.archil.com/sdks/overview.md): Official Archil SDKs for TypeScript and Python, and the agent framework adapters built on them.
-- [TypeScript SDK](https://docs.archil.com/sdks/typescript.md): Programmatic access to Archil disks from TypeScript and Node.js applications
-- [Python SDK](https://docs.archil.com/sdks/python.md): Programmatic access to Archil disks from Python scripts, CI, and notebooks
-- [AI SDK](https://docs.archil.com/integrations/ai-sdk.md): Context your agent can understand
-- [eve](https://docs.archil.com/integrations/eve.md): Context your agent can understand
-- [just-bash](https://docs.archil.com/integrations/just-bash.md)
 - [`archil` CLI](https://docs.archil.com/reference/archil-cli.md): Reference for the Linux system CLI that mounts Archil disks as local folders.
 - [`archil` npm CLI](https://docs.archil.com/reference/archil-npm-cli.md): Reference for the Node CLI that signs in, manages sandboxes and disks, opens desktops, and connects over SSH.
 - [`disk` CLI](https://docs.archil.com/reference/disk-cli.md): Reference for the Node CLI that creates disks, runs `disk exec`, and manages API keys.
@@ -52,6 +65,7 @@
 - [Latency](https://docs.archil.com/reference/benchmarks/latency.md): One script that measures disk create, delete, mount, checkpoint, branch, 4 KiB cache-miss reads, and durable 4 KiB writes on your own account.
 - [Sandbox storage](https://docs.archil.com/reference/benchmarks/sandbox-storage.md): One Node script and a recipe per sandbox provider to rerun the storage numbers on the Archil compare pages yourself.
 - [CI runners vs GitHub-hosted runners](https://docs.archil.com/reference/benchmarks/ci-runners.md): Six open-source builds on Archil CI runners and on GitHub-hosted ubuntu-latest, 6 runs each: job duration, pickup time, and cost per job.
+- [Git hosting performance](https://docs.archil.com/reference/benchmarks/git-hosting.md): Archil Git hosting, code.storage, GitHub, and Cloudflare Artifacts from an agent sandbox in AWS us-west-2: small operations, throughput at 1, 10, and 50 clients, large clones and LFS, and the first operation after idle.
 - [Vercel Drive fsync durability](https://docs.archil.com/reference/benchmarks/vercel-drive-durability.md): Whether a Vercel Drive write can be read through a snapshot, a fork, or a new sandbox once fsync has returned, with the script to rerun it.
 - [File systems on one host](https://docs.archil.com/reference/benchmarks/file-systems.md): How we compared Archil with Amazon EFS, JuiceFS, Amazon S3 Files, and Mountpoint for Amazon S3 from one EC2 host, and the commands to rerun each test.
 - [Bring Your Own Cloud (BYOC)](https://docs.archil.com/reference/byoc.md): Run the full Archil platform, fully managed by Archil, in your own cloud account or on bare metal.
