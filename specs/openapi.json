@@ -392,6 +392,185 @@
         }
       }
     },
+    "/api/disks/{id}/checkpoints/{from}/diff/{to}": {
+      "get": {
+        "operationId": "getCheckpointDiff",
+        "summary": "Diff two checkpoints",
+        "description": "Lists the paths that changed between two checkpoints of a disk, one\nentry per path. Both checkpoints must be on the same branch: pass\n`branch` to diff a branch's checkpoints, or omit it for the disk's\nroot.\n\nEach entry says how a path changed and gives its mode and size at\neach checkpoint. An added path has only `new`, and a removed path\nonly `old`. Directories, symlinks, and special files are listed as\nwell as regular files. A renamed directory is one entry, plus one for\neach path under it.\n\nEntries don't hold file contents. To read a file as it was at a\ncheckpoint, call `GetObject` on the\n[S3 API](/protocols/s3-api#reading-from-a-checkpoint) with\n`versionId` set to the checkpoint's name, in the bucket\n`{disk}.{branch}` for a branch. The S3 API accepts the same API key\nas a bearer token.\n\nThe diff comes in pages, in no path order. Pass `next` back as\n`continuation-token` until a page has no `next`. A page can hold\nfewer than `max-keys` entries, even none, and still not be the last.\nPast `max-keys`, a page holds only more paths of the inode at its\nend, such as a file's other hard links.\n\nIf a checkpoint's writes are still being flushed to storage, the\nrequest fails with `503` and code `checkpoint_not_flushed`. Retry\nuntil it succeeds.\n",
+        "tags": [
+          "Disks"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": [
+              "disk:read:{id}"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DiskId"
+          },
+          {
+            "name": "from",
+            "in": "path",
+            "required": true,
+            "description": "The earlier checkpoint's name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "path",
+            "required": true,
+            "description": "The later checkpoint's name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "required": false,
+            "description": "The branch both checkpoints are on. Omit for the disk's root.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "continuation-token",
+            "in": "query",
+            "required": false,
+            "description": "The `next` of the page before.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max-keys",
+            "in": "query",
+            "required": false,
+            "description": "The most entries to return in a page, up to 1000.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the diff",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CheckpointDiff"
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "entries": [
+                      {
+                        "change": "modified",
+                        "kind": "file",
+                        "path": "config/app.yaml",
+                        "old": {
+                          "mode": 420,
+                          "size": 1832
+                        },
+                        "new": {
+                          "mode": 420,
+                          "size": 1907
+                        },
+                        "changed": [
+                          "metadata",
+                          "data"
+                        ]
+                      },
+                      {
+                        "change": "renamed",
+                        "kind": "file",
+                        "from": "schema.sql",
+                        "path": "schema/base.sql",
+                        "old": {
+                          "mode": 420,
+                          "size": 5120
+                        },
+                        "new": {
+                          "mode": 420,
+                          "size": 5120
+                        },
+                        "changed": [
+                          "metadata"
+                        ]
+                      },
+                      {
+                        "change": "added",
+                        "kind": "file",
+                        "path": "migrations/0042_add_index.sql",
+                        "new": {
+                          "mode": 420,
+                          "size": 311
+                        }
+                      },
+                      {
+                        "change": "removed",
+                        "kind": "file",
+                        "path": "tmp/lock",
+                        "old": {
+                          "mode": 384,
+                          "size": 0
+                        }
+                      }
+                    ],
+                    "next": "4182"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Disk, branch, or checkpoint not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "description": "A checkpoint's writes are still being flushed to storage (code\n`checkpoint_not_flushed`), or the disk is briefly unavailable\n(code `temporarily_unavailable`). Retry.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointNotFlushedResponse"
+                },
+                "example": {
+                  "success": false,
+                  "error": "The checkpoint's writes are still being flushed. Please retry.",
+                  "code": "checkpoint_not_flushed",
+                  "data": {
+                    "unflushedCommits": 12,
+                    "oldestUnflushedSeconds": 3
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/disks/{id}/users": {
       "post": {
         "operationId": "addDiskUser",
@@ -5939,6 +6118,163 @@
           },
           "data": {
             "$ref": "#/components/schemas/BillingSubscription"
+          }
+        }
+      },
+      "CheckpointDiffEntry": {
+        "type": "object",
+        "required": [
+          "change",
+          "kind",
+          "path"
+        ],
+        "properties": {
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "modified",
+              "renamed",
+              "copied"
+            ],
+            "description": "`copied` is a rename whose old path another file now holds.\n"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "directory",
+              "symlink",
+              "other"
+            ],
+            "description": "`other` is a special file, such as a socket or device. A path\nwhose kind changed is a removal and an addition.\n"
+          },
+          "from": {
+            "type": "string",
+            "description": "Where a rename or copy came from."
+          },
+          "path": {
+            "type": "string",
+            "description": "The path at `to`; for a removal, at `from`. Bytes of a name that\naren't valid UTF-8 are replaced with U+FFFD.\n"
+          },
+          "old": {
+            "$ref": "#/components/schemas/CheckpointDiffSide"
+          },
+          "new": {
+            "$ref": "#/components/schemas/CheckpointDiffSide"
+          },
+          "replaced": {
+            "$ref": "#/components/schemas/CheckpointDiffSide"
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "metadata",
+                "data",
+                "xattrs"
+              ]
+            },
+            "description": "What may differ between `old` and `new`. Without `data`, the\nbytes differ only if the sizes do, as after a truncate. Absent\nwhen empty, as for added and removed paths.\n"
+          }
+        }
+      },
+      "CheckpointDiffSide": {
+        "type": "object",
+        "required": [
+          "mode",
+          "size"
+        ],
+        "description": "One side of a change. `old` is at the `from` checkpoint, at the\nentry's `from` if set and else at `path`. `new` is at the `to`\ncheckpoint, at `path`. `replaced` is what a rename or copy\nreplaced at `path`, at the `from` checkpoint.\n",
+        "properties": {
+          "mode": {
+            "type": "integer",
+            "description": "Permission bits, as `st_mode & 0o7777`."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In bytes."
+          },
+          "target": {
+            "type": "string",
+            "description": "A symlink's target."
+          }
+        }
+      },
+      "CheckpointDiffPage": {
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckpointDiffEntry"
+            }
+          },
+          "next": {
+            "type": "string",
+            "description": "Pass as `continuation-token` for the next page. Absent on the last."
+          }
+        }
+      },
+      "ApiResponse_CheckpointDiff": {
+        "type": "object",
+        "required": [
+          "success",
+          "data"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/CheckpointDiffPage"
+          }
+        }
+      },
+      "CheckpointFlushBacklog": {
+        "type": "object",
+        "description": "How far the disk is from flushing a checkpoint.",
+        "required": [
+          "unflushedCommits"
+        ],
+        "properties": {
+          "unflushedCommits": {
+            "type": "integer",
+            "description": "Journal commits up to the checkpoint still to flush."
+          },
+          "oldestUnflushedSeconds": {
+            "type": "integer",
+            "description": "How long the oldest of them has waited."
+          }
+        }
+      },
+      "CheckpointNotFlushedResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "error"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable machine-readable error code."
+          },
+          "data": {
+            "$ref": "#/components/schemas/CheckpointFlushBacklog"
           }
         }
       }
