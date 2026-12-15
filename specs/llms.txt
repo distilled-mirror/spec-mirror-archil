@@ -8,6 +8,7 @@
 - [Docker and Docker Compose](https://docs.archil.com/mounting/docker-compose.md): Give Docker containers persistent, shared storage with an Archil disk, using a bind mount from the host or a mount inside the container.
 - [Files and objects](https://docs.archil.com/disks/files-and-objects.md): Read, write, list, and share files on a disk by key, without mounting it.
 - [Workspaces](https://docs.archil.com/disks/workspaces.md): Combine several disks into one filesystem for your code and your agents.
+- [Disk services](https://docs.archil.com/disks/services.md): Run serverless networked applications on your disk with preset templates. Pay for compute only while a service is active.
 - [Access](https://docs.archil.com/disks/access.md): Create disk tokens and S3 credentials, and restrict which IP addresses can mount a disk.
 - [Serverless execution](https://docs.archil.com/compute/serverless-execution.md): Run bash commands directly on an Archil file system.
 - [Persistent sandboxes](https://docs.archil.com/compute/sandboxes/introduction.md): Run untrusted, AI-generated code in isolated Firecracker microVMs with persistent disks.
@@ -23,6 +24,8 @@
 - [Push webhooks](https://docs.archil.com/git/webhooks.md): Get a signed HTTPS request for every push and commit to your repos, and verify it with the SDK.
 - [Give an agent sandbox a repo](https://docs.archil.com/git/agent-sandboxes.md): Clone a repo into an Archil sandbox with a short-lived token, let an agent work, and push the result, without the token reaching the agent.
 - [Search files](https://docs.archil.com/compute/search-files.md)
+- [Apps](https://docs.archil.com/apps/introduction.md): Run ready-made services, such as Postgres databases, with storage Archil manages for you.
+- [Postgres](https://docs.archil.com/apps/postgres.md): Create serverless Postgres databases and connect to them with any Postgres driver.
 - [Data Sources](https://docs.archil.com/concepts/data-sources.md): Configure bidirectional synchronization for Archil disks to existing data sets
 - [Authorization](https://docs.archil.com/concepts/authorization.md): Configure who is authorized to access the Archil APIs or disk
 - [Sharing Disks](https://docs.archil.com/concepts/sharing-disks.md): Archil disks can be shared between multiple servers simultaneously
@@ -49,7 +52,7 @@
 - [Client caching](https://docs.archil.com/details/caching.md): How the Archil client caches data in memory, and the controls for warming, sizing, and refreshing it.
 - [Solution Comparison](https://docs.archil.com/details/comparison.md): How Archil compares with EBS, EFS, and S3 FUSE adapters. Archil ran git, npm, and SQLite transaction workloads about 5x to 190x faster than Amazon EFS.
 - [Best practices](https://docs.archil.com/administration/best-practices.md): Recommended ways to structure your Archil accounts, disks, and credentials for production and multi-tenant workloads.
-- [Pricing & Billing](https://docs.archil.com/administration/billing.md): Official Archil pricing: Free, Developer ($10 monthly minimum), Team ($500 monthly minimum), and Enterprise plans, with usage rates for storage ($0.20/GiB-month active), sandbox compute ($0.055/vCPU-hour, $0.020/GiB-hour), serverless tool calls ($0.05 per 1,000), and data transfer.
+- [Pricing & Billing](https://docs.archil.com/administration/billing.md): Active storage costs 20¢/GiB-month, serverless tool calls 5¢ per 1,000, sandbox compute 5.5¢/vCPU-hour and 2¢/GiB-hour, and outbound data transfer 7¢/GB. Monthly minimums are 10 USD for Developer and 500 USD for Team.
 - [Organizations](https://docs.archil.com/administration/organizations.md): Use Organizations to effectively share disks between members of your team
 - [S3 API](https://docs.archil.com/protocols/s3-api.md): Read and write Archil disks over an S3-compatible HTTP API — list, download, upload, copy, and delete objects with any S3 client, no mount required.
 - [`archil` CLI](https://docs.archil.com/reference/archil-cli.md): Reference for the Linux system CLI that mounts Archil disks as local folders.
