@@ -12,7 +12,7 @@ agent:
 
 # Get Sandbox Network
 
-> Returns the last committed network policy for a running, paused, or stopped sandbox.
+> Returns the last committed network policy for a running, paused, or stopped sandbox. Transform header values are redacted as `[REDACTED]`.
 
 
 
@@ -121,7 +121,7 @@ paths:
       summary: Get a sandbox's network policy
       description: >-
         Returns the last committed network policy for a running, paused, or
-        stopped sandbox.
+        stopped sandbox. Transform header values are redacted as `[REDACTED]`.
       operationId: getSandboxNetwork
       parameters:
         - $ref: '#/components/parameters/SandboxId'
@@ -286,7 +286,9 @@ components:
             type: string
           description: >-
             Outbound HTTPS request headers to set, overwriting values supplied
-            by the sandbox.
+            by the sandbox. Values are write-only; responses return each header
+            name with the value `[REDACTED]`. To change a value, replace the
+            policy with the new value.
   responses:
     Unauthorized:
       description: Invalid or missing authentication credentials

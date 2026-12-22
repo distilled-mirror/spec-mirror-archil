@@ -20,6 +20,8 @@ an empty object restores unrestricted egress. Existing network sessions
 are not terminated; the replacement governs new connections and is
 retained across later stops and resumes. Sandboxes
 that are not running, or whose policy changes concurrently, return 409.
+The response is the applied policy with transform header values
+redacted as `[REDACTED]`.
 
 
 
@@ -136,6 +138,8 @@ paths:
         are not terminated; the replacement governs new connections and is
         retained across later stops and resumes. Sandboxes
         that are not running, or whose policy changes concurrently, return 409.
+        The response is the applied policy with transform header values
+        redacted as `[REDACTED]`.
       operationId: updateSandboxNetwork
       parameters:
         - $ref: '#/components/parameters/SandboxId'
@@ -324,7 +328,9 @@ components:
             type: string
           description: >-
             Outbound HTTPS request headers to set, overwriting values supplied
-            by the sandbox.
+            by the sandbox. Values are write-only; responses return each header
+            name with the value `[REDACTED]`. To change a value, replace the
+            policy with the new value.
   responses:
     ValidationError:
       description: Validation error

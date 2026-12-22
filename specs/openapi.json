@@ -2045,7 +2045,7 @@
       "get": {
         "operationId": "getSandboxNetwork",
         "summary": "Get a sandbox's network policy",
-        "description": "Returns the last committed network policy for a running, paused, or stopped sandbox.",
+        "description": "Returns the last committed network policy for a running, paused, or stopped sandbox. Transform header values are redacted as `[REDACTED]`.",
         "tags": [
           "Sandboxes"
         ],
@@ -2082,7 +2082,7 @@
       "put": {
         "operationId": "updateSandboxNetwork",
         "summary": "Replace a running sandbox's network policy",
-        "description": "Applies the complete replacement policy to a running sandbox, then\nrecords it as the current policy. A rejected update leaves the previous\npolicy unchanged. Free-plan accounts cannot update network policies and\nreceive 403 with code sandbox_network_plan_required. For paid accounts,\nan empty object restores unrestricted egress. Existing network sessions\nare not terminated; the replacement governs new connections and is\nretained across later stops and resumes. Sandboxes\nthat are not running, or whose policy changes concurrently, return 409.\n",
+        "description": "Applies the complete replacement policy to a running sandbox, then\nrecords it as the current policy. A rejected update leaves the previous\npolicy unchanged. Free-plan accounts cannot update network policies and\nreceive 403 with code sandbox_network_plan_required. For paid accounts,\nan empty object restores unrestricted egress. Existing network sessions\nare not terminated; the replacement governs new connections and is\nretained across later stops and resumes. Sandboxes\nthat are not running, or whose policy changes concurrently, return 409.\nThe response is the applied policy with transform header values\nredacted as `[REDACTED]`.\n",
         "tags": [
           "Sandboxes"
         ],
@@ -3180,7 +3180,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Outbound HTTPS request headers to set, overwriting values supplied by the sandbox."
+            "description": "Outbound HTTPS request headers to set, overwriting values supplied by the sandbox. Values are write-only; responses return each header name with the value `[REDACTED]`. To change a value, replace the policy with the new value."
           }
         }
       },

@@ -102,7 +102,7 @@
 - [Create Sandbox Port Token](https://docs.archil.com/api-reference/sandboxes/create-sandbox-port-token.md): Creates token-authorized HTTP access to one port. Send the raw token returned by this request in the `X-Archil-Token` request header at the stable `<port>-<sandbox-route-id>.<zone>` hostname. Public ports accept connections without a token; otherwise a valid token for that sandbox and port is requir…
 - [Get Sandbox Port Token](https://docs.archil.com/api-reference/sandboxes/get-sandbox-port-token.md): Returns token metadata without its raw token. Expired tokens return not found.
 - [Delete Sandbox Port Token](https://docs.archil.com/api-reference/sandboxes/delete-sandbox-port-token.md): New private connections using the token fail after this request completes; established connections remain open. Expired tokens return not found.
-- [Get Sandbox Network](https://docs.archil.com/api-reference/sandboxes/get-sandbox-network.md): Returns the last committed network policy for a running, paused, or stopped sandbox.
+- [Get Sandbox Network](https://docs.archil.com/api-reference/sandboxes/get-sandbox-network.md): Returns the last committed network policy for a running, paused, or stopped sandbox. Transform header values are redacted as `[REDACTED]`.
 - [Update Sandbox Network](https://docs.archil.com/api-reference/sandboxes/update-sandbox-network.md): Applies the complete replacement policy to a running sandbox, then records it as the current policy. A rejected update leaves the previous policy unchanged. Free-plan accounts cannot update network policies and receive 403 with code sandbox_network_plan_required. For paid accounts, an empty object r…
 - [Pause Sandbox](https://docs.archil.com/api-reference/sandboxes/pause-sandbox.md): Snapshot the CPU & memory state, then stop the VM. The sandbox reports `pausing` until the snapshot commit marker is durable and the VM exits, then reports `paused`. Attached process connections close, while agent-owned processes remain available for reattachment after resume. A sandbox that is stil…
 - [Fork Sandbox](https://docs.archil.com/api-reference/sandboxes/fork-sandbox.md): Checkpoints a running source sandbox and creates an isolated writable disk branch. Forks from running or paused sources resume from the source's CPU, memory, and disk state. Forks from stopped sources cold-boot from the saved disk checkpoint. A running source is resumed after its checkpoint; paused…
@@ -153,7 +153,7 @@
 - [AWS Lambda MicroVMs](https://docs.archil.com/guides/platforms/lambda-microvms.md): Mount an Archil disk in an AWS Lambda MicroVM so its files outlive the MicroVM.
 - [Cloudflare Containers](https://docs.archil.com/guides/platforms/cloudflare-containers.md): Mount an Archil disk in a Cloudflare Container so its files outlive the container.
 - [Google Cloud Run](https://docs.archil.com/guides/platforms/cloud-run.md): Mount an Archil disk in a Cloud Run service so its files outlive every instance and revision.
-- [Troubleshooting mounts on other platforms](https://docs.archil.com/guides/platforms/troubleshooting.md): What happens when a sandbox goes away with an Archil disk mounted, how to release a stale lock, and notes for E2B, Daytona, Modal, and Vercel Sandbox.
+- [Troubleshooting mounts on other platforms](https://docs.archil.com/guides/platforms/troubleshooting.md): What happens when a sandbox goes away or pauses with an Archil disk mounted, how to release a stale lock, and notes for E2B, Daytona, Modal, and Vercel Sandbox.
 
 ## OpenAPI Specs
 

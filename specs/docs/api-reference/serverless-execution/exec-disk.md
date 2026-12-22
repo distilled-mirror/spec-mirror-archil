@@ -415,7 +415,9 @@ components:
             type: string
           description: >-
             Outbound HTTPS request headers to set, overwriting values supplied
-            by the sandbox.
+            by the sandbox. Values are write-only; responses return each header
+            name with the value `[REDACTED]`. To change a value, replace the
+            policy with the new value.
   responses:
     ValidationError:
       description: Validation error
