@@ -12,7 +12,7 @@ agent:
 
 # List Sandboxes
 
-> All the account's sandboxes, oldest first.
+> The account's sandboxes, oldest first, keeping only those that match every filter given.
 
 
 
@@ -119,7 +119,9 @@ paths:
       tags:
         - Sandboxes
       summary: List sandboxes
-      description: All the account's sandboxes, oldest first.
+      description: >-
+        The account's sandboxes, oldest first, keeping only those that match
+        every filter given.
       operationId: listSandboxes
       parameters:
         - name: filesystem
@@ -129,6 +131,32 @@ paths:
           schema:
             type: string
             pattern: ^dsk-[0-9a-f]{16}$
+        - name: label
+          in: query
+          required: false
+          description: >-
+            Only sandboxes with this label, given as `key=value`. Repeat to
+            require several.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+        - name: name
+          in: query
+          required: false
+          description: Only the sandbox with this name.
+          schema:
+            type: string
+        - name: name_prefix
+          in: query
+          required: false
+          description: Only sandboxes whose name starts with this.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
           description: Sandboxes for the account
@@ -143,6 +171,25 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 components:
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: >-
+        Maximum number of items to return. Omit to return all items. When set,
+        the response may include a `nextCursor` for fetching the next page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Pagination cursor from a previous response
+      schema:
+        type: string
   schemas:
     ApiResponse_SandboxList:
       type: object
@@ -160,6 +207,9 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Sandbox'
+        nextCursor:
+          type: string
+          description: Set when more sandboxes may remain.
     Sandbox:
       type: object
       required:
@@ -195,8 +245,8 @@ components:
           description: >-
             Lifetime budget applied independently to each powered-on session.
             Expiry pauses the sandbox, preserving memory and processes for
-            resume. Defaults to 24 hours. Timeout resets cannot extend a session
-            beyond 24 hours.
+            resume. Defaults to 36 hours. Timeout resets cannot extend a session
+            beyond 36 hours.
         idle_ttl_seconds:
           type: integer
           description: >-
@@ -224,6 +274,17 @@ components:
             Sandbox CPU architecture. Archil's public sandbox service runs on
             amd64. This response field is not a creation option; callers cannot
             select an architecture per sandbox.
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+          description: Labels set when the sandbox was created or forked.
+        on_timeout:
+          type: string
+          enum:
+            - pause
+            - delete
+          description: What happens when either timeout runs out.
         endpoints:
           type: array
           description: Public hostnames published by enabled sandbox services.

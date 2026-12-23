@@ -204,15 +204,21 @@ components:
           type: string
           format: date-time
           description: Creation timestamp
-        lastAccessed:
+        lastMountedAt:
           type: string
           format: date-time
-          description: Last access timestamp
-        dataSize:
+          nullable: true
+          description: When a client last mounted the disk
+        activeDataBytes:
           type: integer
           format: int64
           minimum: 0
-          description: Total data size in bytes
+          description: Active data size in bytes
+        totalDataBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Total logical data written to the disk in bytes
         monthlyUsage:
           type: string
           description: Monthly usage amount formatted as a currency string (e.g., "$1.23")
@@ -259,6 +265,7 @@ components:
             - gcs
             - r2
             - s3-compatible
+            - hugging-face
             - azure-blob
         path:
           type: string

@@ -156,10 +156,12 @@ components:
       name: limit
       in: query
       required: false
-      description: Maximum number of items to return
+      description: >-
+        Maximum number of items to return. Omit to return all items. When set,
+        the response may include a `nextCursor` for fetching the next page.
       schema:
         type: integer
-        default: 50
+        minimum: 1
         maximum: 100
     Cursor:
       name: cursor

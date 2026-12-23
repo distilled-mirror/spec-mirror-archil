@@ -12,7 +12,7 @@ agent:
 
 # Delete Sandbox
 
-> Permanently deletes a stopped, exited, or failed sandbox and its backing disk. A sandbox with child forks cannot be deleted until those children are deleted, starting with the deepest ones.
+> Permanently deletes a sandbox and its backing disk. A running sandbox is shut down without saving its state. A sandbox with child forks cannot be deleted until those children are deleted, starting with the deepest ones.
 
 
 
@@ -120,9 +120,10 @@ paths:
         - Sandboxes
       summary: Delete a sandbox
       description: >-
-        Permanently deletes a stopped, exited, or failed sandbox and its backing
-        disk. A sandbox with child forks cannot be deleted until those children
-        are deleted, starting with the deepest ones.
+        Permanently deletes a sandbox and its backing disk. A running sandbox is
+        shut down without saving its state. A sandbox with child forks cannot be
+        deleted until those children are deleted, starting with the deepest
+        ones.
       operationId: deleteSandbox
       parameters:
         - $ref: '#/components/parameters/SandboxId'
@@ -135,9 +136,9 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           description: >-
-            The sandbox must be stopped, exited, or failed and have no child
-            forks. The error includes the number of child disks and up to 10
-            disk IDs that must be deleted first.
+            The sandbox is pausing, or has child forks. For child forks, the
+            error includes the number of child disks and up to 10 disk IDs that
+            must be deleted first.
           content:
             application/json:
               schema:

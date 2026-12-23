@@ -395,8 +395,8 @@ components:
           format: double
           description: |
             Sum of per-microVM execution time in seconds, measured by the
-            runtime. Diagnostic only; each search request is billed as one
-            serverless tool call regardless of this value.
+            runtime. Diagnostic only; each worker counts as one serverless
+            tool call regardless of this value.
         durationMs:
           type: integer
           description: End-to-end wall clock measured by the server.

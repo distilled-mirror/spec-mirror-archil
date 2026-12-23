@@ -69,7 +69,8 @@ All responses use a consistent envelope:
 | `200` | Success |
 | `202` | Accepted; an asynchronous operation started |
 | `400` | Bad request (validation error) |
-| `403` | Forbidden (auth failure or access denied) |
+| `401` | Missing or invalid credentials |
+| `403` | Forbidden (the key lacks permission, or the plan doesn't allow the request) |
 | `404` | Not found |
 | `409` | Resource state conflict |
 | `429` | Capacity or concurrency limit reached |

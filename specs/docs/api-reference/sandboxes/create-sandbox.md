@@ -170,8 +170,8 @@ paths:
                   status: pending
                   vcpu_count: 2
                   mem_size_mib: 4096
-                  max_ttl_seconds: 86400
-                  idle_ttl_seconds: 0
+                  max_ttl_seconds: 129600
+                  idle_ttl_seconds: 1800
                   max_concurrent_execs: 32
                   enable_service_ingress: false
                   base_image: python:3.13
@@ -287,9 +287,10 @@ components:
             Public Linux OCI image reference with a linux/amd64 manifest for
             Archil's public sandbox service. Docker shorthand and tags are
             accepted; the deployment's platform manifest is pinned at creation.
-            Defaults to `node:24-bookworm` (Debian with Node.js, Python, git,
-            and a C toolchain) when neither this nor `image_id` is set. Mutually
-            exclusive with `image_id`.
+            Defaults to `ghcr.io/archil-data/sandbox` (Debian with Node.js,
+            Python, Go, Rust, Java, Docker, git, a C toolchain, and the Claude
+            Code, Codex, and opencode CLIs) when neither this nor `image_id` is
+            set. Mutually exclusive with `image_id`.
         image_id:
           type: string
           pattern: ^[0-9a-f]{64}$
@@ -318,6 +319,16 @@ components:
           additionalProperties:
             type: string
           description: Environment variables applied to every process
+        labels:
+          type: object
+          maxProperties: 32
+          additionalProperties:
+            type: string
+            pattern: ^[A-Za-z0-9._-]{1,63}$
+          description: >-
+            Key-value labels for finding the sandbox later. Keys and values are
+            1-63 letters, numbers, `.`, `_`, or `-`. Keys that start with
+            `archil.` are reserved.
         network:
           $ref: '#/components/schemas/SandboxNetwork'
         mounts:
@@ -331,21 +342,32 @@ components:
         max_ttl_seconds:
           type: integer
           minimum: 60
-          maximum: 86400
-          default: 86400
+          maximum: 129600
+          default: 129600
           description: >-
             Lifetime budget applied independently to each powered-on session.
-            Expiry pauses the sandbox, preserving memory and processes for
-            resume. Timeout resets cannot extend a session beyond 24 hours.
+            When it runs out, `on_timeout` applies. Timeout resets cannot extend
+            a session beyond 36 hours.
         idle_ttl_seconds:
           type: integer
           minimum: 0
-          maximum: 86400
+          maximum: 129600
           default: 1800
           description: >-
-            Pause after this many seconds without a direct process connection,
-            preserving memory and processes for resume. Defaults to 1800 (30
-            minutes) when omitted. Zero disables idle expiry.
+            Seconds without a direct process connection before `on_timeout`
+            applies. Defaults to 1800 (30 minutes) when omitted. Zero disables
+            idle expiry.
+        on_timeout:
+          type: string
+          enum:
+            - pause
+            - delete
+          default: pause
+          description: >-
+            What happens when `max_ttl_seconds` or `idle_ttl_seconds` runs out.
+            `pause` preserves memory and processes for resume. `delete` deletes
+            the sandbox with its root filesystem; a sandbox that has forks is
+            stopped instead. Inherited by forks.
         max_concurrent_execs:
           type: integer
           minimum: 1
@@ -382,10 +404,13 @@ components:
           description: Stable machine-readable error code.
     SandboxNetwork:
       type: object
-      description: |
-        Sandbox network policy. New sandboxes on free plans receive deny-all
-        egress with no allowlist exceptions. Start/resume and forks retain the
-        stored policy. For paid accounts, egress is unrestricted when omitted.
+      description: >
+        Sandbox network policy. New sandboxes on the Free plan use a
+
+        [managed allowlist](/compute/sandboxes/firewall#free-plan-allowlist).
+
+        Start/resume and forks retain the stored policy. For paid accounts,
+        egress is unrestricted when omitted.
       properties:
         egress:
           $ref: '#/components/schemas/SandboxEgressPolicy'
@@ -463,8 +488,8 @@ components:
           description: >-
             Lifetime budget applied independently to each powered-on session.
             Expiry pauses the sandbox, preserving memory and processes for
-            resume. Defaults to 24 hours. Timeout resets cannot extend a session
-            beyond 24 hours.
+            resume. Defaults to 36 hours. Timeout resets cannot extend a session
+            beyond 36 hours.
         idle_ttl_seconds:
           type: integer
           description: >-
@@ -492,6 +517,17 @@ components:
             Sandbox CPU architecture. Archil's public sandbox service runs on
             amd64. This response field is not a creation option; callers cannot
             select an architecture per sandbox.
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+          description: Labels set when the sandbox was created or forked.
+        on_timeout:
+          type: string
+          enum:
+            - pause
+            - delete
+          description: What happens when either timeout runs out.
         endpoints:
           type: array
           description: Public hostnames published by enabled sandbox services.
@@ -531,15 +567,15 @@ components:
     SandboxEgressPolicy:
       type: object
       description: >-
-        Deny targets take precedence when an address or domain matches both
-        lists. When domain rules or drain selectors are present, TCP ports 80
-        and 443 are restricted to HTTP/1.1 or HTTP/2. Plaintext HTTP authority
-        is enforced on port 80, but requests matching a transformation rule are
-        rejected unless the rule also forwards. Port 443 is TLS-terminated; both
-        TLS SNI and HTTP authority are evaluated, and the HTTP authority selects
-        the upstream, any request transformations, and any request forwarding.
-        DNS to the sandbox's configured resolvers is allowed and UDP port 443 is
-        denied.
+        Denied addresses block all traffic to them, and allowed addresses admit
+        all traffic to them regardless of domain rules. Other connections are
+        matched by TLS SNI, or HTTP Host on any port, against domain denies,
+        then domain allows, then the default. When domain rules are present, TCP
+        connections without a hostname are denied; UDP follows the address rules
+        and the default, except that UDP port 443 is denied. Header transforms,
+        forwarding, and drain selectors apply to plaintext HTTP on any port, and
+        to TLS on any port whose handshake offers HTTP through ALPN (or, on port
+        443, offers no ALPN).
       required:
         - default
       properties:
@@ -552,18 +588,23 @@ components:
               - type: string
               - $ref: '#/components/schemas/SandboxEgressRule'
           description: >-
-            Allowed IPv4 addresses, CIDR ranges, exact domains, wildcard domains
-            beginning with `*.`, or target objects with optional outbound HTTPS
-            request transformations. A wildcard matches subdomains but not the
-            apex domain, including when applying transformations.
+            Allowed IPv4 addresses, CIDR ranges, lowercase domain patterns using
+            `*` wildcards, or target objects with optional outbound request
+            transformations. The first matching domain rule wins, including its
+            transformations and forwarding. `*` matches zero or more characters,
+            including dots. A leading `*.` matches subdomains but not the apex
+            domain, including when applying transformations. For IP ranges, use
+            a CIDR range; wildcards such as `10.0.0.*` are rejected.
         deny:
           type: array
           items:
             type: string
           description: >-
-            Denied IPv4 addresses, CIDR ranges, exact domains, or wildcard
-            domains beginning with `*.`. A wildcard matches subdomains but not
-            the apex domain.
+            Denied IPv4 addresses, CIDR ranges, or lowercase domain patterns
+            using `*` wildcards. `*` matches zero or more characters, including
+            dots. A leading `*.` matches subdomains but not the apex domain. For
+            IP ranges, use a CIDR range; wildcards such as `10.0.0.*` are
+            rejected.
         drain_on_pause:
           type: array
           description: >-
@@ -574,8 +615,9 @@ components:
             proceeds with the snapshot. This does not limit requests during
             normal operation. Selectors do not grant network access. Matching
             uses the original request host before transformations or forwarding.
-            Only TCP ports 80 and 443 are supported. Connections may need to be
-            retried after resume.
+            Policies with domain rules apply selectors on any port; policies
+            with only selectors apply them on TCP ports 80 and 443. Connections
+            may need to be retried after resume.
           items:
             type: string
             description: >-

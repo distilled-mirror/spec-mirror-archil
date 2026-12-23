@@ -142,6 +142,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse_ExecDisk'
+        '202':
+          description: >-
+            The command is still running. Get its status and result from `GET
+            /api/exec/{execId}`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse_ExecAccepted'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -234,6 +242,18 @@ components:
           example: 8192
         network:
           $ref: '#/components/schemas/ExecNetwork'
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+          maximum: 86400
+          default: 300
+          description: >-
+            How long the command may run. A request waits up to 4.5 minutes for
+            the result, then returns `202` with the exec's ID.
+        async:
+          type: boolean
+          default: false
+          description: Return `202` with the exec's ID instead of waiting for the result.
     ApiResponse_ExecDisk:
       type: object
       required:
@@ -245,6 +265,27 @@ components:
           example: true
         data:
           $ref: '#/components/schemas/ExecDiskResult'
+    ApiResponse_ExecAccepted:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - execId
+            - status
+          properties:
+            execId:
+              type: string
+            status:
+              type: string
+              enum:
+                - running
     ErrorResponse:
       type: object
       required:
@@ -262,11 +303,19 @@ components:
           description: Stable machine-readable error code.
     ExecNetwork:
       type: object
-      description: |
+      description: >
         Network policy for the command's microVM, using the
-        [sandbox firewall](/compute/sandboxes/firewall) egress rules. Egress is
-        unrestricted when omitted. The Free plan cannot set one; a request
-        with one is rejected with 403 `network_plan_required`.
+
+        [sandbox firewall](/compute/sandboxes/firewall) egress rules. When
+        omitted,
+
+        egress is unrestricted on paid plans and limited to the
+
+        [managed allowlist](/compute/sandboxes/firewall#free-plan-allowlist)
+
+        on the Free plan. The Free plan cannot set one; a request with one is
+
+        rejected with 403 `network_plan_required`.
       properties:
         egress:
           $ref: '#/components/schemas/SandboxEgressPolicy'
@@ -293,15 +342,15 @@ components:
     SandboxEgressPolicy:
       type: object
       description: >-
-        Deny targets take precedence when an address or domain matches both
-        lists. When domain rules or drain selectors are present, TCP ports 80
-        and 443 are restricted to HTTP/1.1 or HTTP/2. Plaintext HTTP authority
-        is enforced on port 80, but requests matching a transformation rule are
-        rejected unless the rule also forwards. Port 443 is TLS-terminated; both
-        TLS SNI and HTTP authority are evaluated, and the HTTP authority selects
-        the upstream, any request transformations, and any request forwarding.
-        DNS to the sandbox's configured resolvers is allowed and UDP port 443 is
-        denied.
+        Denied addresses block all traffic to them, and allowed addresses admit
+        all traffic to them regardless of domain rules. Other connections are
+        matched by TLS SNI, or HTTP Host on any port, against domain denies,
+        then domain allows, then the default. When domain rules are present, TCP
+        connections without a hostname are denied; UDP follows the address rules
+        and the default, except that UDP port 443 is denied. Header transforms,
+        forwarding, and drain selectors apply to plaintext HTTP on any port, and
+        to TLS on any port whose handshake offers HTTP through ALPN (or, on port
+        443, offers no ALPN).
       required:
         - default
       properties:
@@ -314,18 +363,23 @@ components:
               - type: string
               - $ref: '#/components/schemas/SandboxEgressRule'
           description: >-
-            Allowed IPv4 addresses, CIDR ranges, exact domains, wildcard domains
-            beginning with `*.`, or target objects with optional outbound HTTPS
-            request transformations. A wildcard matches subdomains but not the
-            apex domain, including when applying transformations.
+            Allowed IPv4 addresses, CIDR ranges, lowercase domain patterns using
+            `*` wildcards, or target objects with optional outbound request
+            transformations. The first matching domain rule wins, including its
+            transformations and forwarding. `*` matches zero or more characters,
+            including dots. A leading `*.` matches subdomains but not the apex
+            domain, including when applying transformations. For IP ranges, use
+            a CIDR range; wildcards such as `10.0.0.*` are rejected.
         deny:
           type: array
           items:
             type: string
           description: >-
-            Denied IPv4 addresses, CIDR ranges, exact domains, or wildcard
-            domains beginning with `*.`. A wildcard matches subdomains but not
-            the apex domain.
+            Denied IPv4 addresses, CIDR ranges, or lowercase domain patterns
+            using `*` wildcards. `*` matches zero or more characters, including
+            dots. A leading `*.` matches subdomains but not the apex domain. For
+            IP ranges, use a CIDR range; wildcards such as `10.0.0.*` are
+            rejected.
         drain_on_pause:
           type: array
           description: >-
@@ -336,8 +390,9 @@ components:
             proceeds with the snapshot. This does not limit requests during
             normal operation. Selectors do not grant network access. Matching
             uses the original request host before transformations or forwarding.
-            Only TCP ports 80 and 443 are supported. Connections may need to be
-            retried after resume.
+            Policies with domain rules apply selectors on any port; policies
+            with only selectors apply them on TCP ports 80 and 443. Connections
+            may need to be retried after resume.
           items:
             type: string
             description: >-

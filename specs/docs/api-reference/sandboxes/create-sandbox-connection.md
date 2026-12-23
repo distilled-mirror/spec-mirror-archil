@@ -12,7 +12,10 @@ agent:
 
 # Create Sandbox Connection
 
-> Returns a short-lived WebSocket URL used by the sandbox process API.
+> Resumes the sandbox if it is paused, or starts it from its disk if it
+is stopped, and waits for it to be running.
+
+Returns a short-lived WebSocket URL used by the sandbox process API.
 The URL contains a signed token that expires at `expires_at`; an open
 WebSocket can remain connected after the token expires.
 
@@ -123,6 +126,9 @@ paths:
         - Sandboxes
       summary: Create a sandbox process connection
       description: |
+        Resumes the sandbox if it is paused, or starts it from its disk if it
+        is stopped, and waits for it to be running.
+
         Returns a short-lived WebSocket URL used by the sandbox process API.
         The URL contains a signed token that expires at `expires_at`; an open
         WebSocket can remain connected after the token expires.

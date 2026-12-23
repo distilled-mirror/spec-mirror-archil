@@ -244,8 +244,8 @@ components:
           description: >-
             Lifetime budget applied independently to each powered-on session.
             Expiry pauses the sandbox, preserving memory and processes for
-            resume. Defaults to 24 hours. Timeout resets cannot extend a session
-            beyond 24 hours.
+            resume. Defaults to 36 hours. Timeout resets cannot extend a session
+            beyond 36 hours.
         idle_ttl_seconds:
           type: integer
           description: >-
@@ -273,6 +273,17 @@ components:
             Sandbox CPU architecture. Archil's public sandbox service runs on
             amd64. This response field is not a creation option; callers cannot
             select an architecture per sandbox.
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+          description: Labels set when the sandbox was created or forked.
+        on_timeout:
+          type: string
+          enum:
+            - pause
+            - delete
+          description: What happens when either timeout runs out.
         endpoints:
           type: array
           description: Public hostnames published by enabled sandbox services.

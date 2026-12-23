@@ -720,6 +720,16 @@
               }
             }
           },
+          "202": {
+            "description": "The command is still running. Get its status and result from `GET /api/exec/{execId}`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ExecAccepted"
+                }
+              }
+            }
+          },
           "400": {
             "$ref": "#/components/responses/ValidationError"
           },
@@ -839,6 +849,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_Exec"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The command is still running. Get its status and result from `GET /api/exec/{execId}`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ExecAccepted"
                 }
               }
             }
@@ -1092,7 +1112,7 @@
       "get": {
         "operationId": "listSandboxes",
         "summary": "List sandboxes",
-        "description": "All the account's sandboxes, oldest first.",
+        "description": "The account's sandboxes, oldest first, keeping only those that match every filter given.",
         "tags": [
           "Sandboxes"
         ],
@@ -1106,6 +1126,44 @@
               "type": "string",
               "pattern": "^dsk-[0-9a-f]{16}$"
             }
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "required": false,
+            "description": "Only sandboxes with this label, given as `key=value`. Repeat to require several.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "Only the sandbox with this name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name_prefix",
+            "in": "query",
+            "required": false,
+            "description": "Only sandboxes whose name starts with this.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
           }
         ],
         "responses": {
@@ -1180,8 +1238,8 @@
                     "status": "pending",
                     "vcpu_count": 2,
                     "mem_size_mib": 4096,
-                    "max_ttl_seconds": 86400,
-                    "idle_ttl_seconds": 0,
+                    "max_ttl_seconds": 129600,
+                    "idle_ttl_seconds": 1800,
                     "max_concurrent_execs": 32,
                     "enable_service_ingress": false,
                     "base_image": "python:3.13",
@@ -1334,7 +1392,7 @@
       "delete": {
         "operationId": "deleteSandbox",
         "summary": "Delete a sandbox",
-        "description": "Permanently deletes a stopped, exited, or failed sandbox and its backing disk. A sandbox with child forks cannot be deleted until those children are deleted, starting with the deepest ones.",
+        "description": "Permanently deletes a sandbox and its backing disk. A running sandbox is shut down without saving its state. A sandbox with child forks cannot be deleted until those children are deleted, starting with the deepest ones.",
         "tags": [
           "Sandboxes"
         ],
@@ -1354,7 +1412,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "The sandbox must be stopped, exited, or failed and have no child forks. The error includes the number of child disks and up to 10 disk IDs that must be deleted first.",
+            "description": "The sandbox is pausing, or has child forks. For child forks, the error includes the number of child disks and up to 10 disk IDs that must be deleted first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1436,7 +1494,7 @@
       "post": {
         "operationId": "createSandboxConnection",
         "summary": "Create a sandbox process connection",
-        "description": "Returns a short-lived WebSocket URL used by the sandbox process API.\nThe URL contains a signed token that expires at `expires_at`; an open\nWebSocket can remain connected after the token expires.\n",
+        "description": "Resumes the sandbox if it is paused, or starts it from its disk if it\nis stopped, and waits for it to be running.\n\nReturns a short-lived WebSocket URL used by the sandbox process API.\nThe URL contains a signed token that expires at `expires_at`; an open\nWebSocket can remain connected after the token expires.\n",
         "tags": [
           "Sandboxes"
         ],
@@ -1893,8 +1951,8 @@
                     "status": "pending",
                     "vcpu_count": 2,
                     "mem_size_mib": 4096,
-                    "max_ttl_seconds": 86400,
-                    "idle_ttl_seconds": 0,
+                    "max_ttl_seconds": 129600,
+                    "idle_ttl_seconds": 1800,
                     "max_concurrent_execs": 32,
                     "enable_service_ingress": false,
                     "base_image": "python:3.13",
@@ -2154,7 +2212,7 @@
       "post": {
         "operationId": "setSandboxTimeout",
         "summary": "Set a sandbox's timeouts",
-        "description": "Replaces one or both sandbox timeout settings. Updating `timeout` while\nthe sandbox is running resets its hard expiration deadline to that many\nseconds from now, capped at 24 hours after the current session started.\nUpdating `idle_ttl_seconds` resets the idle\ncountdown when no direct process connection is active; zero disables\nidle expiry. Omitted settings remain unchanged. Updates are retained\nacross later stops and starts. For an inactive sandbox, they apply to\nthe next powered-on session. Sandboxes that are starting or shutting\ndown, or whose timeout changes concurrently, return 409.\n",
+        "description": "Replaces one or both sandbox timeout settings. Updating `timeout` while\nthe sandbox is running resets its hard expiration deadline to that many\nseconds from now, capped at 36 hours after the current session started.\nUpdating `idle_ttl_seconds` resets the idle\ncountdown when no direct process connection is active; zero disables\nidle expiry. Omitted settings remain unchanged. Updates are retained\nacross later stops and starts. For an inactive sandbox, they apply to\nthe next powered-on session. Sandboxes that are starting or shutting\ndown, or whose timeout changes concurrently, return 409.\n",
         "tags": [
           "Sandboxes"
         ],
@@ -2262,8 +2320,8 @@
                     "status": "running",
                     "vcpu_count": 2,
                     "mem_size_mib": 4096,
-                    "max_ttl_seconds": 86400,
-                    "idle_ttl_seconds": 0,
+                    "max_ttl_seconds": 129600,
+                    "idle_ttl_seconds": 1800,
                     "max_concurrent_execs": 32,
                     "enable_service_ingress": false,
                     "base_image": "python:3.13",
@@ -2296,8 +2354,8 @@
                     "status": "pending",
                     "vcpu_count": 2,
                     "mem_size_mib": 4096,
-                    "max_ttl_seconds": 86400,
-                    "idle_ttl_seconds": 0,
+                    "max_ttl_seconds": 129600,
+                    "idle_ttl_seconds": 1800,
                     "max_concurrent_execs": 32,
                     "enable_service_ingress": false,
                     "base_image": "python:3.13",
@@ -2845,10 +2903,10 @@
         "name": "limit",
         "in": "query",
         "required": false,
-        "description": "Maximum number of items to return",
+        "description": "Maximum number of items to return. Omit to return all items. When set, the response may include a `nextCursor` for fetching the next page.",
         "schema": {
           "type": "integer",
-          "default": 50,
+          "minimum": 1,
           "maximum": 100
         }
       },
@@ -3109,7 +3167,7 @@
       },
       "SandboxEgressPolicy": {
         "type": "object",
-        "description": "Deny targets take precedence when an address or domain matches both lists. When domain rules or drain selectors are present, TCP ports 80 and 443 are restricted to HTTP/1.1 or HTTP/2. Plaintext HTTP authority is enforced on port 80, but requests matching a transformation rule are rejected unless the rule also forwards. Port 443 is TLS-terminated; both TLS SNI and HTTP authority are evaluated, and the HTTP authority selects the upstream, any request transformations, and any request forwarding. DNS to the sandbox's configured resolvers is allowed and UDP port 443 is denied.",
+        "description": "Denied addresses block all traffic to them, and allowed addresses admit all traffic to them regardless of domain rules. Other connections are matched by TLS SNI, or HTTP Host on any port, against domain denies, then domain allows, then the default. When domain rules are present, TCP connections without a hostname are denied; UDP follows the address rules and the default, except that UDP port 443 is denied. Header transforms, forwarding, and drain selectors apply to plaintext HTTP on any port, and to TLS on any port whose handshake offers HTTP through ALPN (or, on port 443, offers no ALPN).",
         "required": [
           "default"
         ],
@@ -3129,18 +3187,18 @@
                 }
               ]
             },
-            "description": "Allowed IPv4 addresses, CIDR ranges, exact domains, wildcard domains beginning with `*.`, or target objects with optional outbound HTTPS request transformations. A wildcard matches subdomains but not the apex domain, including when applying transformations."
+            "description": "Allowed IPv4 addresses, CIDR ranges, lowercase domain patterns using `*` wildcards, or target objects with optional outbound request transformations. The first matching domain rule wins, including its transformations and forwarding. `*` matches zero or more characters, including dots. A leading `*.` matches subdomains but not the apex domain, including when applying transformations. For IP ranges, use a CIDR range; wildcards such as `10.0.0.*` are rejected."
           },
           "deny": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Denied IPv4 addresses, CIDR ranges, exact domains, or wildcard domains beginning with `*.`. A wildcard matches subdomains but not the apex domain."
+            "description": "Denied IPv4 addresses, CIDR ranges, or lowercase domain patterns using `*` wildcards. `*` matches zero or more characters, including dots. A leading `*.` matches subdomains but not the apex domain. For IP ranges, use a CIDR range; wildcards such as `10.0.0.*` are rejected."
           },
           "drain_on_pause": {
             "type": "array",
-            "description": "Optional hosts whose HTTP(S) requests should finish before pausing, regardless of URL path. Pausing gates new matching requests and waits up to ten minutes by default for active responses, including streams, before taking a snapshot. Errors stop counting, and expiry proceeds with the snapshot. This does not limit requests during normal operation. Selectors do not grant network access. Matching uses the original request host before transformations or forwarding. Only TCP ports 80 and 443 are supported. Connections may need to be retried after resume.",
+            "description": "Optional hosts whose HTTP(S) requests should finish before pausing, regardless of URL path. Pausing gates new matching requests and waits up to ten minutes by default for active responses, including streams, before taking a snapshot. Errors stop counting, and expiry proceeds with the snapshot. This does not limit requests during normal operation. Selectors do not grant network access. Matching uses the original request host before transformations or forwarding. Policies with domain rules apply selectors on any port; policies with only selectors apply them on TCP ports 80 and 443. Connections may need to be retried after resume.",
             "items": {
               "type": "string",
               "description": "Lowercase hostname pattern without a scheme, port, or path. Asterisk matches zero or more characters; *.example.com matches subdomains, not example.com. Use * for every host.",
@@ -3186,7 +3244,7 @@
       },
       "SandboxNetwork": {
         "type": "object",
-        "description": "Sandbox network policy. New sandboxes on free plans receive deny-all\negress with no allowlist exceptions. Start/resume and forks retain the\nstored policy. For paid accounts, egress is unrestricted when omitted.\n",
+        "description": "Sandbox network policy. New sandboxes on the Free plan use a\n[managed allowlist](/compute/sandboxes/firewall#free-plan-allowlist).\nStart/resume and forks retain the stored policy. For paid accounts, egress is unrestricted when omitted.\n",
         "properties": {
           "egress": {
             "$ref": "#/components/schemas/SandboxEgressPolicy"
@@ -3201,13 +3259,13 @@
           "timeout": {
             "type": "integer",
             "minimum": 60,
-            "maximum": 86400,
-            "description": "Seconds from now until a running sandbox pauses, capped at 24 hours after its current session started. Also sets the lifetime budget for its next powered-on session."
+            "maximum": 129600,
+            "description": "Seconds from now until a running sandbox pauses, capped at 36 hours after its current session started. Also sets the lifetime budget for its next powered-on session."
           },
           "idle_ttl_seconds": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 86400,
+            "maximum": 129600,
             "description": "Seconds without a direct process connection before the sandbox pauses. Zero disables idle expiry."
           }
         }
@@ -3250,7 +3308,7 @@
           },
           "max_ttl_seconds": {
             "type": "integer",
-            "description": "Lifetime budget applied independently to each powered-on session. Expiry pauses the sandbox, preserving memory and processes for resume. Defaults to 24 hours. Timeout resets cannot extend a session beyond 24 hours."
+            "description": "Lifetime budget applied independently to each powered-on session. Expiry pauses the sandbox, preserving memory and processes for resume. Defaults to 36 hours. Timeout resets cannot extend a session beyond 36 hours."
           },
           "idle_ttl_seconds": {
             "type": "integer",
@@ -3274,6 +3332,21 @@
               "amd64"
             ],
             "description": "Sandbox CPU architecture. Archil's public sandbox service runs on amd64. This response field is not a creation option; callers cannot select an architecture per sandbox."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels set when the sandbox was created or forked."
+          },
+          "on_timeout": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "delete"
+            ],
+            "description": "What happens when either timeout runs out."
           },
           "endpoints": {
             "type": "array",
@@ -3861,7 +3934,7 @@
           },
           "base_image": {
             "type": "string",
-            "description": "Public Linux OCI image reference with a linux/amd64 manifest for Archil's public sandbox service. Docker shorthand and tags are accepted; the deployment's platform manifest is pinned at creation. Defaults to `node:24-bookworm` (Debian with Node.js, Python, git, and a C toolchain) when neither this nor `image_id` is set. Mutually exclusive with `image_id`."
+            "description": "Public Linux OCI image reference with a linux/amd64 manifest for Archil's public sandbox service. Docker shorthand and tags are accepted; the deployment's platform manifest is pinned at creation. Defaults to `ghcr.io/archil-data/sandbox` (Debian with Node.js, Python, Go, Rust, Java, Docker, git, a C toolchain, and the Claude Code, Codex, and opencode CLIs) when neither this nor `image_id` is set. Mutually exclusive with `image_id`."
           },
           "image_id": {
             "type": "string",
@@ -3889,6 +3962,15 @@
             },
             "description": "Environment variables applied to every process"
           },
+          "labels": {
+            "type": "object",
+            "maxProperties": 32,
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,63}$"
+            },
+            "description": "Key-value labels for finding the sandbox later. Keys and values are 1-63 letters, numbers, `.`, `_`, or `-`. Keys that start with `archil.` are reserved."
+          },
           "network": {
             "$ref": "#/components/schemas/SandboxNetwork"
           },
@@ -3902,16 +3984,25 @@
           "max_ttl_seconds": {
             "type": "integer",
             "minimum": 60,
-            "maximum": 86400,
-            "default": 86400,
-            "description": "Lifetime budget applied independently to each powered-on session. Expiry pauses the sandbox, preserving memory and processes for resume. Timeout resets cannot extend a session beyond 24 hours."
+            "maximum": 129600,
+            "default": 129600,
+            "description": "Lifetime budget applied independently to each powered-on session. When it runs out, `on_timeout` applies. Timeout resets cannot extend a session beyond 36 hours."
           },
           "idle_ttl_seconds": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 86400,
+            "maximum": 129600,
             "default": 1800,
-            "description": "Pause after this many seconds without a direct process connection, preserving memory and processes for resume. Defaults to 1800 (30 minutes) when omitted. Zero disables idle expiry."
+            "description": "Seconds without a direct process connection before `on_timeout` applies. Defaults to 1800 (30 minutes) when omitted. Zero disables idle expiry."
+          },
+          "on_timeout": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "delete"
+            ],
+            "default": "pause",
+            "description": "What happens when `max_ttl_seconds` or `idle_ttl_seconds` runs out. `pause` preserves memory and processes for resume. `delete` deletes the sandbox with its root filesystem; a sandbox that has forks is stopped instead. Inherited by forks."
           },
           "max_concurrent_execs": {
             "type": "integer",
@@ -3959,6 +4050,10 @@
                 }
               }
             }
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Set when more sandboxes may remain."
           }
         }
       },
@@ -4448,16 +4543,23 @@
             "format": "date-time",
             "description": "Creation timestamp"
           },
-          "lastAccessed": {
+          "lastMountedAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Last access timestamp"
+            "nullable": true,
+            "description": "When a client last mounted the disk"
           },
-          "dataSize": {
+          "activeDataBytes": {
             "type": "integer",
             "format": "int64",
             "minimum": 0,
-            "description": "Total data size in bytes"
+            "description": "Active data size in bytes"
+          },
+          "totalDataBytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Total logical data written to the disk in bytes"
           },
           "monthlyUsage": {
             "type": "string",
@@ -4501,6 +4603,7 @@
               "gcs",
               "r2",
               "s3-compatible",
+              "hugging-face",
               "azure-blob"
             ]
           },
@@ -4994,6 +5097,18 @@
           },
           "network": {
             "$ref": "#/components/schemas/ExecNetwork"
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400,
+            "default": 300,
+            "description": "How long the command may run. A request waits up to 4.5 minutes for the result, then returns `202` with the exec's ID."
+          },
+          "async": {
+            "type": "boolean",
+            "default": false,
+            "description": "Return `202` with the exec's ID instead of waiting for the result."
           }
         }
       },
@@ -5069,13 +5184,12 @@
       "ExecRequest": {
         "type": "object",
         "required": [
-          "disks",
           "command"
         ],
         "properties": {
           "disks": {
             "type": "object",
-            "description": "Map of relative path under `/mnt/archil` to the disk to mount\nthere. At least one entry is required. Relative paths must be\nnon-empty, non-absolute, and contain no `.` or `..` segments.\n\nEach value is either a plain disk ID string (mounts the disk's\nroot, read-write) or an object that additionally selects a\nsubdirectory of the disk and/or marks the mount as read-only.\n",
+            "description": "Map of relative path under `/mnt/archil` to the disk to mount\nthere. Omit it to run without disks. Relative paths must be\nnon-empty, non-absolute, and contain no `.` or `..` segments.\n\nEach value is either a plain disk ID string (mounts the disk's\nroot, read-write) or an object that additionally selects a\nsubdirectory of the disk and/or marks the mount as read-only.\n",
             "additionalProperties": {
               "oneOf": [
                 {
@@ -5128,12 +5242,24 @@
           },
           "network": {
             "$ref": "#/components/schemas/ExecNetwork"
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400,
+            "default": 300,
+            "description": "How long the command may run. A request waits up to 4.5 minutes for the result, then returns `202` with the exec's ID."
+          },
+          "async": {
+            "type": "boolean",
+            "default": false,
+            "description": "Return `202` with the exec's ID instead of waiting for the result."
           }
         }
       },
       "ExecNetwork": {
         "type": "object",
-        "description": "Network policy for the command's microVM, using the\n[sandbox firewall](/compute/sandboxes/firewall) egress rules. Egress is\nunrestricted when omitted. The Free plan cannot set one; a request\nwith one is rejected with 403 `network_plan_required`.\n",
+        "description": "Network policy for the command's microVM, using the\n[sandbox firewall](/compute/sandboxes/firewall) egress rules. When omitted,\negress is unrestricted on paid plans and limited to the\n[managed allowlist](/compute/sandboxes/firewall#free-plan-allowlist)\non the Free plan. The Free plan cannot set one; a request with one is\nrejected with 403 `network_plan_required`.\n",
         "properties": {
           "egress": {
             "$ref": "#/components/schemas/SandboxEgressPolicy"
@@ -5160,6 +5286,37 @@
             "type": "boolean",
             "default": false,
             "description": "When true, the disk is mounted read-only inside the microVM.\nWrites against the mount fail with EROFS.\n"
+          }
+        }
+      },
+      "ApiResponse_ExecAccepted": {
+        "type": "object",
+        "required": [
+          "success",
+          "data"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "execId",
+              "status"
+            ],
+            "properties": {
+              "execId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running"
+                ]
+              }
+            }
           }
         }
       },
@@ -5407,7 +5564,7 @@
           "computeSecondsUsed": {
             "type": "number",
             "format": "double",
-            "description": "Sum of per-microVM execution time in seconds, measured by the\nruntime. Diagnostic only; each search request is billed as one\nserverless tool call regardless of this value.\n"
+            "description": "Sum of per-microVM execution time in seconds, measured by the\nruntime. Diagnostic only; each worker counts as one serverless\ntool call regardless of this value.\n"
           },
           "durationMs": {
             "type": "integer",
